@@ -127,6 +127,7 @@ def summary(rows: list[dict]) -> dict:
 
 def write_sqlite(acts: list[dict]) -> None:
     db = ROOT / "data" / "activities.db"
+    db.parent.mkdir(exist_ok=True)
     db.unlink(missing_ok=True)
     con = sqlite3.connect(db)
     con.execute("""CREATE TABLE activities (
