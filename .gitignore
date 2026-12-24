@@ -1,0 +1,15 @@
+# Secrets
+.env
+
+# Activity data never goes in this (public) repo; it lives in Supabase.
+data/
+public/
+imports/
+site/data.json
+site/sample-data.json
+
+# Tooling
+.venv/
+__pycache__/
+_site/
+.DS_Store

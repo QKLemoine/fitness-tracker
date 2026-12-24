@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Training log</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="gate" hidden>
+    <form id="gate-form" class="gate-card">
+      <h1>Training log</h1>
+      <p class="muted">Private dashboard. Sign in with your email to see it.</p>
+      <input name="email" type="email" required placeholder="you@example.com" autocomplete="email">
+      <button type="submit">Email me a sign-in link</button>
+      <p id="gate-note" class="muted"></p>
+    </form>
+  </div>
+
+  <header>
+    <div>
+      <h1>Training log</h1>
+      <p id="updated" class="muted"></p>
+    </div>
+    <div class="filters">
+      <div id="sports" class="chips" role="group" aria-label="Sports"></div>
+      <button id="signout" class="chip" hidden>Sign out</button>
+      <select id="range" aria-label="Date range">
+        <option value="all">All time</option>
+        <option value="ytd">This year</option>
+        <option value="365">Last 12 months</option>
+        <option value="90" selected>Last 90 days</option>
+        <option value="30">Last 30 days</option>
+      </select>
+    </div>
+  </header>
+
+  <section id="tiles" class="tiles"></section>
+
+  <section class="card map-card">
+    <div class="card-head"><h2>Every route</h2><span id="route-count" class="muted"></span></div>
+    <div id="map"></div>
+  </section>
+
+  <section class="grid">
+    <div class="card wide">
+      <div class="card-head"><h2>Weekly training time</h2><span class="muted">hours per week, by sport</span></div>
+      <div class="chart"><canvas id="c-weekly"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Run pace</h2><span class="muted">min/km · line is 6-week median</span></div>
+      <div class="chart"><canvas id="c-pace"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Running efficiency</h2><span class="muted">metres per heartbeat · higher is fitter</span></div>
+      <div class="chart"><canvas id="c-eff"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Ride power</h2><span class="muted">average watts</span></div>
+      <div class="chart"><canvas id="c-power"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Swim pace</h2><span class="muted">min per 100 m</span></div>
+      <div class="chart"><canvas id="c-swim"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Best efforts</h2><span class="muted">fastest in range · all-time</span></div>
+      <table id="bests" class="table"></table>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Best 5k by month</h2><span class="muted">min:sec</span></div>
+      <div class="chart"><canvas id="c-5k"></canvas></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Activities</h2><span id="act-count" class="muted"></span></div>
+    <div class="table-wrap"><table id="acts" class="table"></table></div>
+  </section>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
