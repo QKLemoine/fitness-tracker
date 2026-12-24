@@ -73,7 +73,11 @@ function trendChart(id, acts, sport, value, { reverse = false, fmt = (v) => num(
   charts[id] = new Chart(canvas, {
     data: {
       datasets: [
-        { type: "scatter", label, data: pts, backgroundColor: COLOR[sport] + "99", borderColor: SURFACE, borderWidth: 1, pointRadius: 4, pointHoverRadius: 6, pointHitRadius: 8 },
+        { type: "scatter", label, data: pts, pointRadius: 4, pointHoverRadius: 6, pointHitRadius: 8,
+          // filled = outdoor with GPS; hollow ring = indoor / no GPS
+          backgroundColor: pts.map((p) => (p.a.nogps || p.a.indoor ? "transparent" : COLOR[sport] + "99")),
+          borderColor: pts.map((p) => (p.a.nogps || p.a.indoor ? COLOR[sport] : SURFACE)),
+          borderWidth: pts.map((p) => (p.a.nogps || p.a.indoor ? 2 : 1)) },
         { type: "line", label: "6-week median", data: rollingMedian(pts), borderColor: COLOR[sport], borderWidth: 2, pointRadius: 0, pointHitRadius: 0, cubicInterpolationMode: "monotone" },
       ],
     },
@@ -85,12 +89,55 @@ function trendChart(id, acts, sport, value, { reverse = false, fmt = (v) => num(
           filter: (i) => i.datasetIndex === 0,
           callbacks: {
             title: (items) => items[0]?.raw.a.name,
-            label: (i) => `${fmtDate(i.raw.x)} · ${label}: ${fmt(i.raw.y)}`,
+            label: (i) => `${fmtDate(i.raw.x)} · ${label}: ${fmt(i.raw.y)}${i.raw.a.indoor ? " · indoor" : i.raw.a.nogps ? " · no GPS" : ""}`,
           },
         },
       },
     },
   });
+}
+
+// ---------- per-sport trend cards with a metric switch ----------
+// Every activity lands in at least one metric (Time needs nothing but a duration),
+// so indoor sessions without distance or GPS still show up.
+const METRICS = {
+  "c-pace": { sport: "Run", list: [
+    ["Pace", (a) => (a.dist > 200 ? a.time / (a.dist / 1000) : NaN), { reverse: true, fmt: mmss, label: "Pace", unit: "min/km" }],
+    ["Distance", (a) => (a.dist ? a.dist / 1000 : NaN), { fmt: (v) => `${num(v, 1)} km`, label: "Distance", unit: "km" }],
+    ["Time", (a) => a.time / 60, { fmt: (v) => `${Math.round(v)} min`, label: "Time", unit: "minutes" }],
+  ] },
+  "c-power": { sport: "Ride", list: [
+    ["Speed", (a) => (a.dist > 500 ? a.dist / 1000 / (a.time / 3600) : NaN), { fmt: (v) => `${num(v, 1)} km/h`, label: "Avg speed", unit: "km/h" }],
+    ["Power", (a) => a.watts ?? NaN, { fmt: (v) => `${Math.round(v)} W`, label: "Avg power", unit: "watts" }],
+    ["Distance", (a) => (a.dist ? a.dist / 1000 : NaN), { fmt: (v) => `${num(v, 1)} km`, label: "Distance", unit: "km" }],
+    ["Time", (a) => a.time / 60, { fmt: (v) => `${Math.round(v)} min`, label: "Time", unit: "minutes" }],
+  ] },
+  "c-swim": { sport: "Swim", list: [
+    ["Pace", (a) => (a.dist > 50 ? a.time / (a.dist / 100) : NaN), { reverse: true, fmt: mmss, label: "Pace", unit: "min per 100 m" }],
+    ["Distance", (a) => (a.dist ? a.dist : NaN), { fmt: (v) => `${num(v)} m`, label: "Distance", unit: "metres" }],
+    ["Time", (a) => a.time / 60, { fmt: (v) => `${Math.round(v)} min`, label: "Time", unit: "minutes" }],
+  ] },
+};
+const metricChoice = {};
+
+function renderMetric(id, acts) {
+  const def = METRICS[id];
+  const card = document.getElementById(id).closest(".card");
+  const pick = metricChoice[id] || def.list[0][0];
+  const [name, fn, opts] = def.list.find((m) => m[0] === pick);
+  let bar = card.querySelector(".metric-bar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.className = "metric-bar";
+    card.querySelector(".card-head").after(bar);
+    bar.addEventListener("click", (e) => {
+      const m = e.target.closest("button")?.dataset.m;
+      if (m) { metricChoice[id] = m; render(); }
+    });
+  }
+  bar.innerHTML = def.list.map(([m]) => `<button data-m="${m}" aria-pressed="${m === name}">${m}</button>`).join("")
+    + `<span class="muted">${opts.unit} · hollow = indoor / no GPS · line = 6-week median</span>`;
+  trendChart(id, acts, def.sport, fn, opts);
 }
 
 // ---------- render ----------
@@ -129,8 +176,38 @@ function renderMap(acts) {
         .addTo(routeLayer);
     }
   }
-  document.getElementById("route-count").textContent = `${n} routes · pool and indoor sessions have no GPS`;
-  if (bounds.length) map.fitBounds(bounds, { padding: [20, 20], maxZoom: 14 });
+  // Activities without GPS (pool swims, indoor rides, treadmill): one badge per place and sport.
+  const groups = new Map();
+  for (const a of acts) {
+    if (a.route || !a.spot) continue;
+    const k = `${a.spot[0]},${a.spot[1]},${a.sport}`;
+    if (!groups.has(k)) groups.set(k, { spot: a.spot, sport: a.sport, list: [] });
+    groups.get(k).list.push(a);
+  }
+  let off = 0;
+  for (const g of groups.values()) {
+    off += g.list.length;
+    const size = Math.round(26 + Math.min(18, Math.sqrt(g.list.length) * 4));
+    const icon = L.divIcon({
+      className: "spot-icon",
+      html: `<div class="spot" style="--c:${COLOR[g.sport]};width:${size}px;height:${size}px">${g.list.length}</div>`,
+      // Side by side per sport (Run left, Ride middle, Swim right) so badges never overlap at any zoom.
+      iconSize: [size, size],
+      iconAnchor: [size / 2 + ({ Run: 1.2, Swim: -1.2 }[g.sport] || 0) * 40, size / 2 + (g.sport === "Other" ? -40 : 0)],
+    });
+    const rows = [...g.list].sort((a, b) => b.date.localeCompare(a.date));
+    const km = rows.reduce((t, a) => t + a.dist, 0) / 1000, hrs = rows.reduce((t, a) => t + a.time, 0) / 3600;
+    L.marker([g.spot[0], g.spot[1]], { icon, riseOnHover: true })
+      .bindPopup(`<b>${rows.length} ${g.sport.toLowerCase()}${rows.length === 1 ? "" : "s"} without GPS</b>`
+        + `<div class="muted">${g.spot[2]} · ${num(km, 1)} km · ${num(hrs, 1)} h</div><div class="spot-list">`
+        + rows.slice(0, 25).map((a) => `${fmtDate(a.date)} · ${a.name}${a.dist ? ` · ${num(a.dist / 1000, 1)} km` : ""} · ${hms(a.time)}`).join("<br>")
+        + (rows.length > 25 ? `<br>… and ${rows.length - 25} more` : "") + "</div>")
+      .addTo(routeLayer);
+    bounds.push([g.spot[0], g.spot[1]]);
+  }
+  document.getElementById("route-count").textContent =
+    `${n} routes · ${off} without GPS shown as numbered circles (indoor, pool, treadmill)`;
+  if (bounds.length) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
 }
 
 function renderWeekly(acts) {
@@ -223,10 +300,10 @@ function render() {
   renderTiles(acts);
   renderMap(acts);
   renderWeekly(acts);
-  trendChart("c-pace", acts, "Run", (a) => a.dist > 1000 ? a.time / (a.dist / 1000) : NaN, { reverse: true, fmt: mmss, label: "Pace" });
+  renderMetric("c-pace", acts);
   trendChart("c-eff", acts, "Run", (a) => a.hr ? (a.dist / (a.time / 60)) / a.hr : NaN, { fmt: (v) => num(v, 2), label: "m per beat" });
-  trendChart("c-power", acts, "Ride", (a) => a.watts ?? NaN, { fmt: (v) => `${Math.round(v)} W`, label: "Avg power" });
-  trendChart("c-swim", acts, "Swim", (a) => a.dist ? a.time / (a.dist / 100) : NaN, { reverse: true, fmt: mmss, label: "Pace" });
+  renderMetric("c-power", acts);
+  renderMetric("c-swim", acts);
   renderBests(acts);
   renderTable(acts);
 }

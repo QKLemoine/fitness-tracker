@@ -68,3 +68,11 @@ select { background: var(--surface-1); color: var(--text-primary); border: 1px s
 .gate-card input { background: var(--bg); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font: inherit; }
 .gate-card button { background: var(--run); color: #fff; border: 0; border-radius: 8px; padding: 10px 12px; font: inherit; font-weight: 600; cursor: pointer; }
 .gate-card button:disabled { opacity: .6; }
+
+.metric-bar { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; margin: -4px 0 10px; }
+.metric-bar button { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.metric-bar button[aria-pressed="true"] { color: var(--text-primary); border-color: #555; background: #222; }
+.metric-bar .muted { margin-left: 6px; font-size: 11px; }
+.spot-icon { background: none; border: none; }
+.spot { display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--c) 30%, #111); border: 2px dashed var(--c); color: #fff; font-weight: 700; font-size: 12px; box-shadow: 0 0 0 3px rgba(0,0,0,.45); }
+.spot-list { margin-top: 6px; max-height: 180px; overflow: auto; font-size: 12px; line-height: 1.5; }

@@ -102,6 +102,17 @@ The Action runs every hour, on every push to `main`, and from the Actions tab (*
   { "privacy_zones": [{ "lat": 33.7756, "lng": -84.3963, "radius_m": 400 }] }
   ```
 
+## Indoor, pool and treadmill sessions
+
+Activities without GPS still count everywhere. They're in the totals, weekly time and table, and in each sport's chart as hollow dots. On the Runs, Rides and Swims charts, switch to *Distance* or *Time* for sessions with no pace or speed.
+
+On the map they appear as numbered circles, one per sport, and clicking a circle lists its sessions. By default the circles sit in the middle of your routes. To pin them somewhere meaningful, set `no_gps_locations` in `config.json`:
+
+```json
+{ "no_gps_locations": { "Swim": { "lat": 33.7756, "lng": -84.4031, "label": "Pool" },
+                        "Ride": { "lat": 33.78, "lng": -84.39, "label": "Indoor trainer" } } }
+```
+
 ## Local use
 
 ```bash

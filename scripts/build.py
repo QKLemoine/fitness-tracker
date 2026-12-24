@@ -68,16 +68,44 @@ def site_rows(acts: list[dict]) -> list[dict]:
                          ("weighted_average_watts", "np"), ("average_cadence", "cad")):
             if a.get(src) is not None:
                 r[dst] = round(a[src], 1)
-        if a.get("trainer"):
+        t = (a.get("sport_type") or "").lower()
+        if a.get("trainer") or t.startswith("virtual") or t == "treadmill":
             r["indoor"] = True
         if a.get("polyline") and not a.get("trainer"):
             segs = private_trim(a["polyline"])
             if segs:
                 r["route"] = segs
+        if "route" not in r:
+            r["nogps"] = True
+            if a.get("start_latlng") and not r.get("indoor"):
+                r["spot"] = [round(a["start_latlng"][0], 3), round(a["start_latlng"][1], 3), "Recorded start"]
         if a.get("best_efforts"):
             r["efforts"] = {e["name"]: e["moving_time"] for e in a["best_efforts"]}
         rows.append(r)
+    place_no_gps(rows)
     return rows
+
+
+def place_no_gps(rows: list[dict]) -> None:
+    """Give activities without a route a spot on the map: a location set per sport in
+    config.json (no_gps_locations, e.g. your pool or where the trainer lives), else the
+    middle of your routes' start points (the dashboard draws each sport's badge side by side)."""
+    cfg = CONFIG.get("no_gps_locations", {})
+    starts = sorted((decode(r["route"][0])[0] for r in rows if r.get("route")), key=lambda p: p[0])
+    if starts:
+        lats, lngs = sorted(p[0] for p in starts), sorted(p[1] for p in starts)
+        home = (lats[len(lats) // 2], lngs[len(lngs) // 2])
+    else:
+        home = None
+    for r in rows:
+        if not r.get("nogps") or r.get("spot"):
+            continue
+        loc = cfg.get(r["sport"]) or cfg.get("default")
+        if loc:
+            r["spot"] = [loc["lat"], loc["lng"], loc.get("label", "No GPS")]
+        elif home:
+            label = "Indoor" if r.get("indoor") else "No GPS"
+            r["spot"] = [round(home[0], 4), round(home[1], 4), label]
 
 
 def summary(rows: list[dict]) -> dict:
