@@ -119,10 +119,9 @@ How projections work:
 
 Set `athlete.weight_kg` in `config.json` for accurate power estimates; 75 kg is assumed until then.
 
-Add another event (optional, uses Claude with web search):
+Add another event (optional; runs through Claude Code on your Claude subscription, so no API key or credits, after a one-time `claude auth login`):
 
 ```bash
-.venv/bin/pip install anthropic
 .venv/bin/python scripts/add_goal.py "Publix Atlanta Half Marathon 2027" --activate
 ```
 
@@ -151,11 +150,12 @@ python3 scripts/sample.py && ACTIVITIES_FILE=data/sample.jsonl python3 scripts/b
 # then open http://localhost:8734/?data=sample-data.json  (local file, no sign-in)
 ```
 
-## AI analysis (optional)
+## AI tools (optional)
+
+`ask.py` and `add_goal.py` run through the Claude Code CLI (`claude -p`), so they use your Claude Pro/Max subscription rather than paid API credits. They strip `ANTHROPIC_API_KEY` from the environment so they can't bill the API by accident. They run on your Mac only; the hourly GitHub Action never uses AI.
 
 ```bash
-pip install anthropic
-ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+claude auth login   # once, signed in with your Claude account
 python3 scripts/ask.py "How has my aerobic fitness changed since September?"
 python3 scripts/ask.py --days 30 "Write a short recap of this month"
 ```

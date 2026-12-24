@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Optional: ask Claude about your training. Nothing else in the project depends on this.
+"""Optional: ask Claude (through Claude Code, on your Claude subscription; no API credits) about your training. Nothing else in the project depends on this.
 
-  pip install anthropic
+  claude auth login   # once, with your Claude account
   python scripts/ask.py "How has my running fitness changed over the last 3 months?"
   python scripts/ask.py --days 30 "Write a short recap of this month"
 
@@ -15,10 +15,9 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
-import anthropic
+from claude_cli import ask
 
 ROOT = Path(__file__).resolve().parent.parent
-MODEL = "claude-opus-5-6"
 
 
 def table(days: int) -> str:
@@ -47,22 +46,11 @@ def main() -> None:
     ap.add_argument("--days", type=int, default=120, help="how far back to include (default 120)")
     args = ap.parse_args()
 
-    client = anthropic.Anthropic()
-    resp = client.beta.messages.create(
-        model=MODEL,
-        max_tokens=16000,
-        output_config={"effort": "medium"},
-        betas=["server-side-fallback-2026-07-01"],
-        extra_body={"fallbacks": "default"},
-        system="You are a concise endurance-sports coach analysing one athlete's own training log. "
-               "Ground every claim in the numbers given, and say when the data is too thin to tell.",
-        messages=[{"role": "user", "content":
-                   f"My activities from the last {args.days} days (CSV):\n\n{table(args.days)}\n\n{args.question}"}],
-    )
-    if resp.stop_reason == "refusal":
-        sys.exit("Claude declined this request.")
-    print("".join(b.text for b in resp.content if b.type == "text"))
-
+    print(ask(
+        "You are a concise endurance-sports coach analysing one athlete's own training log. "
+        "Ground every claim in the numbers given, and say when the data is too thin to tell.\n\n"
+        f"My activities from the last {args.days} days (CSV):\n\n{table(args.days)}\n\n{args.question}"
+    ))
 
 if __name__ == "__main__":
     main()

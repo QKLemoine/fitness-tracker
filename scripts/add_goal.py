@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Optional (uses Claude with web search): research an event's field benchmarks and save
+"""Optional (uses Claude Code on your Claude subscription, with web search): research an event's field benchmarks and save
 them as a goal the dashboard compares you against.
 
-  pip install anthropic
-  ant auth login   # or set ANTHROPIC_API_KEY
+  claude auth login   # once, with your Claude account (Pro/Max); no API key or credits
   python scripts/add_goal.py "Publix Atlanta Half Marathon 2027"
   python scripts/add_goal.py "IRONMAN 70.3 Chattanooga" --activate
 
@@ -18,11 +17,8 @@ import json
 import re
 import sys
 
-import anthropic
-
+from claude_cli import ask
 from env import ROOT
-
-MODEL = "claude-opus-5-6"
 EXAMPLE = (ROOT / "goals" / "im703-augusta.json").read_text()
 
 PROMPT = """Research benchmark results for this endurance event, for an athlete who wants to compare their training against the field:
@@ -45,26 +41,11 @@ Rules:
 
 
 def run(event: str) -> dict:
-    client = anthropic.Anthropic()
-    messages = [{"role": "user", "content": PROMPT.format(event=event, example=EXAMPLE)}]
-    tools = [{"type": "web_search_20260318", "name": "web_search", "max_uses": 15}]
-    for _ in range(6):  # web search can pause long turns; continue them
-        resp = client.beta.messages.create(
-            model=MODEL, max_tokens=16000, tools=tools, messages=messages,
-            output_config={"effort": "high"},
-            betas=["server-side-fallback-2026-07-01"], extra_body={"fallbacks": "default"},
-        )
-        if resp.stop_reason == "refusal":
-            sys.exit("Claude declined this request.")
-        if resp.stop_reason == "pause_turn":
-            messages.append({"role": "assistant", "content": resp.content})
-            continue
-        text = "".join(b.text for b in resp.content if b.type == "text")
-        m = re.search(r"```json\s*(\{.*\})\s*```", text, re.S) or re.search(r"(\{.*\})", text, re.S)
-        if not m:
-            sys.exit("Couldn't find JSON in Claude's answer:\n" + text[:2000])
-        return json.loads(m.group(1))
-    sys.exit("Research didn't finish; try again.")
+    text = ask(PROMPT.format(event=event, example=EXAMPLE), tools=["WebSearch", "WebFetch"])
+    m = re.search(r"```json\s*(\{.*\})\s*```", text, re.S) or re.search(r"(\{.*\})", text, re.S)
+    if not m:
+        sys.exit("Couldn't find JSON in Claude's answer:\n" + text[:2000])
+    return json.loads(m.group(1))
 
 
 def check(g: dict) -> None:
