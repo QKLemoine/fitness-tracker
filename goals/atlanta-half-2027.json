@@ -1,0 +1,57 @@
+{
+  "id": "atlanta-half-2027",
+  "name": "Atlanta Half Marathon (Atlanta Marathon Weekend, formerly Publix)",
+  "type": "run",
+  "location": "Atlanta, Georgia",
+  "date": "2027-03-07",
+  "levels": [
+    "Top 10%",
+    "Top 25%",
+    "Median",
+    "Beginner (75th pct)",
+    "Back of pack (90th pct)"
+  ],
+  "segments": [
+    {
+      "sport": "Run",
+      "label": "Run",
+      "distance_m": 21097,
+      "course": "Hilly road loop through downtown Atlanta. The redesigned 2027 course starts at State Farm Arena / Centennial Yards and finishes at The Home Depot Backyard next to Mercedes-Benz Stadium. The organiser says 'Atlanta's signature hills remain' but the 2027 marathon route has about 20% less climbing (about 1,398 ft vs 1,719 ft in 2026). Early March: cool, typically around 13 \u00b0C at race time, about 62% humidity, some chance of rain.",
+      "course_factor": 1.0,
+      "benchmarks_s": {
+        "Top 10%": 6270,
+        "Top 25%": 7035,
+        "Median": 7995,
+        "Beginner (75th pct)": 9225,
+        "Back of pack (90th pct)": 10493
+      }
+    }
+  ],
+  "finish_s": {
+    "Top 10%": 6270,
+    "Top 25%": 7035,
+    "Median": 7995,
+    "Beginner (75th pct)": 9225,
+    "Back of pack (90th pct)": 10493
+  },
+  "cutoff_s": 12600,
+  "notes": [
+    "Percentiles are pooled over about 124,400 chip times from the 2007\u20132026 editions on HalfRuns. Its published values are: median 2:13:15, middle half 1:57:15\u20132:33:45, 2% under 1:30, 29.7% under 2:00, 71.3% under 2:30. HalfRuns doesn't publish 2024\u20132026 percentiles separately, so these cover all 20 editions.",
+    "Top 10% (1:44:30) and 90th percentile (2:54:53) are estimates. They come from a log-normal fit to the published quartiles, with a different spread above and below the median. The fit matches the published 2% under 1:30 (fit gives 1:30:15) and 71.3% under 2:30 (fit gives 2:30:07).",
+    "HalfRuns labels the page 'Marathon, Half Marathon & 5K' and doesn't say it uses only half-marathon finishers. The time spread (median 2:13, only 2% under 1:30) only makes sense for half finishers, so I treat the figures as half-only.",
+    "Recent medians: 2024 2:07:34, 2025 2:08:17, 2026 2:13:52 (2026 middle half 1:57\u20132:35, 6,442 finishers; that year it also hosted the USATF Half Marathon Championships). All-years median for men is 2:04:25 and for women 2:20:45.",
+    "Course factor is 1.0: the pooled median here (2:13:15) equals the U.S. half-marathon median (2:13:15), and the middle half is similar (US 1:55:55\u20132:36:35). The hills seem to be offset by the cool March weather and the field. The 2027 course has less climbing, so it may run a little faster, but that can't be measured yet.",
+    "Elevation is left out because there's no published figure for the half. The only official numbers are for the marathon: about 1,398 ft (426 m) of gain in 2027 vs 1,719 ft in 2026, preliminary GPS. The half route isn't described separately and its start time hasn't been announced (start corrals close at 7:55 a.m.).",
+    "Cut-off is 3 h 30 min (16:00/mile), the same as 2026. Pace teams run from 1:30 to 3:00, with run-walk groups from 2:45. The event was renamed from Publix Atlanta Marathon Weekend to Atlanta Marathon Weekend for 2027 and moves one week later than 2026 (5K on March 6, half and marathon on March 7)."
+  ],
+  "sources": [
+    "https://halfruns.com/events/publix-atlanta-marathon-half-marathon-5k-ga",
+    "https://halfruns.com/half-marathon-times",
+    "https://www.atlantatrackclub.org/2027-atlanta-marathon-weekend",
+    "https://www.atlantatrackclub.org/news/new-atlanta-marathon-and-half-marathon-courses-revealed-for-2027",
+    "https://www.atlantatrackclub.org/2026-publix-atlanta-marathon-weekend",
+    "https://marathon-index.com/races/atlanta-marathon/course/",
+    "https://mybestruns.com/results/AtlantaHalfMarathon"
+  ],
+  "researched": "2026-12-24"
+}

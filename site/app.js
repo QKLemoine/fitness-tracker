@@ -165,7 +165,7 @@ function projectFrom(a, seg) {
     if (a.dist >= 1000) cands.push(a.time * Math.pow(seg.distance_m / a.dist, RIEGEL));
     const E = { "1 mile": 1609.34, "2 mile": 3218.69, "5k": 5000, "10k": 10000, "15k": 15000, "10 mile": 16093.4, "Half-Marathon": 21097.5 };
     for (const [k, d] of Object.entries(E)) if (a.efforts?.[k]) cands.push(a.efforts[k] * Math.pow(seg.distance_m / d, RIEGEL));
-    return cands.length ? Math.min(...cands) * OFF_BIKE * f : NaN;
+    return cands.length ? Math.min(...cands) * (seg.multi ? OFF_BIKE : 1) * f : NaN;
   }
   return NaN;
 }
@@ -233,6 +233,8 @@ function renderGoals(acts) {
   document.getElementById("goal-sub").textContent =
     `Your projection uses your fastest sessions from the last ${RECENT_DAYS / 7} weeks, adjusted for this course. Bars show where the field finishes each leg.`;
 
+  const multi = g.segments.length > 1;
+  g.segments.forEach((s) => (s.multi = multi));
   let finish = 0, finishOk = true, rows = "";
   rows += `<div class="goal-legend">${["Faster than " + L[0], ...L.slice(0, -1).map((l, i) => `${l} – ${L[i + 1]}`), "Slower than " + L.at(-1)]
     .map((t, i) => `<span><i style="background:${LEVEL_COLORS[i]}"></i>${t}</span>`).join("")}<span><i style="background:#fff"></i>You (projected)</span></div>`;
@@ -254,7 +256,7 @@ function renderGoals(acts) {
   }
   const tr = g.transitions_s?.["Median"] || 0;
   const fin = finishOk ? finish + tr : NaN;
-  rows += `<div class="leg"><div class="leg-name">Finish<span class="muted">incl. ~${hmsLong(tr)} transitions</span></div>
+  if (multi) rows += `<div class="leg"><div class="leg-name">Finish<span class="muted">incl. ~${hmsLong(tr)} transitions</span></div>
     ${bulletHTML(g.finish_s, L, fin)}<div class="leg-verdict">${finishOk ? `<b>${hmsLong(fin)}</b> · ${levelOf(fin, g.finish_s, L)}${g.cutoff_s ? `<br><span class="muted">cut-off ${hmsLong(g.cutoff_s)}</span>` : ""}` : `<span class="muted">Needs a projection for every leg</span>`}</div></div>`;
   document.getElementById("goal-legs").innerHTML = rows;
 
@@ -274,7 +276,7 @@ function renderGoals(acts) {
   }
 
   document.getElementById("goal-notes").innerHTML = `<ul>${g.notes.map((n) => `<li>${n}</li>`).join("")}
-    <li>Projections: swim and bike scale your recent pace to the race distance; run uses Riegel (exponent ${RIEGEL}) from your best recent run or effort, plus ${Math.round((OFF_BIKE - 1) * 100)}% for running off the bike. Each is multiplied by the course factor.</li>
+    <li>Projections: ${multi ? "swim and bike scale your recent pace to the race distance; " : ""}run uses Riegel (exponent ${RIEGEL}) from your best recent run or effort${multi ? `, plus ${Math.round((OFF_BIKE - 1) * 100)}% for running off the bike` : ""}. Each is multiplied by the course factor.</li>
     ${g.segments.some((s) => s.watts_needed) ? `<li>Power needed assumes a ${g.assumptions.weight_kg} kg rider${g.assumptions.weight_set ? "" : " (not set: add athlete.weight_kg in config.json)"}, CdA ${g.assumptions.cda}, and the course's climbing.</li>` : ""}
     </ul><p>Sources: ${g.sources.map((u) => `<a href="${u}" target="_blank" rel="noopener">${new URL(u).hostname}</a>`).join(" · ")} (checked ${g.researched})</p>`;
 }

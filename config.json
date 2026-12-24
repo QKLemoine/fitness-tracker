@@ -29,7 +29,8 @@
   },
   "_no_gps_locations_note": "Where pool, treadmill and indoor-bike sessions (no GPS) are pinned on the map. Unset sports go to the middle of your routes.",
   "goals": [
-    "im703-augusta"
+    "im703-augusta",
+    "atlanta-half-2027"
   ],
   "_goals_note": "Goal events to compare against: file names in goals/ (without .json). Add new ones with scripts/add_goal.py.",
   "athlete": {
