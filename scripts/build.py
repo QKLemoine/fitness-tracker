@@ -178,11 +178,41 @@ def write_sqlite(acts: list[dict]) -> None:
     con.close()
 
 
+def required_watts(distance_m: float, seconds: float, elevation_m: float) -> float:
+    """Rough steady power to ride distance_m in `seconds` over a course with elevation_m of
+    climbing (half of the climbing work counted as not recovered on descents)."""
+    ath = CONFIG.get("athlete", {})
+    m = (ath.get("weight_kg") or 75) + (ath.get("bike_kg") or 9)
+    cda, crr, rho, eta, g = ath.get("cda") or 0.30, ath.get("crr") or 0.005, 1.18, 0.976, 9.81
+    v = distance_m / seconds
+    flat = (0.5 * rho * cda * v ** 3 + crr * m * g * v) / eta
+    return round(flat + 0.5 * m * g * elevation_m / seconds)
+
+
+def load_goals() -> list[dict]:
+    out = []
+    for gid in CONFIG.get("goals", []):
+        path = ROOT / "goals" / f"{gid}.json"
+        if not path.exists():
+            print(f"goal {gid}: goals/{gid}.json not found, skipped")
+            continue
+        g = json.loads(path.read_text())
+        for seg in g["segments"]:
+            if seg["sport"] == "Ride":
+                seg["watts_needed"] = {lvl: required_watts(seg["distance_m"], t, seg.get("elevation_m", 0))
+                                       for lvl, t in seg["benchmarks_s"].items()}
+        ath = CONFIG.get("athlete", {})
+        g["assumptions"] = {"weight_kg": ath.get("weight_kg") or 75, "weight_set": bool(ath.get("weight_kg")),
+                            "cda": ath.get("cda") or 0.30}
+        out.append(g)
+    return out
+
+
 def main() -> None:
     acts = load()
     rows = site_rows(acts)
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    dash = {"updated": now, "activities": rows}
+    dash = {"updated": now, "activities": rows, "goals": load_goals()}
     summ = summary(rows)
 
     # Local copies (gitignored): for local viewing, SQL, and the Pages build of summary.json.
@@ -195,7 +225,7 @@ def main() -> None:
     changed = True
     if USE_SUPABASE:
         prev = get_document("dashboard")
-        changed = prev is None or prev.get("activities") != json.loads(json.dumps(rows))
+        changed = prev is None or {k: prev.get(k) for k in ("activities", "goals")} != json.loads(json.dumps({"activities": rows, "goals": dash["goals"]}))
         if changed:
             put_document("dashboard", dash)
             put_document("public_summary", summ)

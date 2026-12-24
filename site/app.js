@@ -140,6 +140,196 @@ function renderMetric(id, acts) {
   trendChart(id, acts, def.sport, fn, opts);
 }
 
+
+// ---------- goals: compare current fitness with an event's field ----------
+const LEVEL_COLORS = ["#338ced", "#2370cd", "#1b64be", "#1757ac", "#0f4a96", "#0e3d7e"]; // fastest brightest
+const RECENT_DAYS = 56;
+const RIEGEL = 1.06, OFF_BIKE = 1.08;
+let goalIdx = 0;
+const goalCharts = {};
+
+function recent(acts, sport, days = RECENT_DAYS) {
+  const cut = Date.now() - days * 86400e3;
+  return acts.filter((a) => a.sport === sport && +new Date(a.date) >= cut);
+}
+const median = (xs) => { const v = [...xs].sort((a, b) => a - b); return v.length ? v[Math.floor((v.length - 1) / 2)] : NaN; };
+const bestN = (xs, n = 3) => median([...xs].sort((a, b) => a - b).slice(0, n)); // median of the n fastest
+
+// Race-time projection from a single activity, for one leg. Returns seconds or NaN.
+function projectFrom(a, seg) {
+  const f = seg.course_factor || 1;
+  if (seg.sport === "Swim") return a.dist >= 300 ? (a.time / a.dist) * seg.distance_m * f : NaN;
+  if (seg.sport === "Ride") return !a.indoor && a.dist >= 10000 ? (a.time / a.dist) * seg.distance_m * f : NaN;
+  if (seg.sport === "Run") {
+    const cands = [];
+    if (a.dist >= 1000) cands.push(a.time * Math.pow(seg.distance_m / a.dist, RIEGEL));
+    const E = { "1 mile": 1609.34, "2 mile": 3218.69, "5k": 5000, "10k": 10000, "15k": 15000, "10 mile": 16093.4, "Half-Marathon": 21097.5 };
+    for (const [k, d] of Object.entries(E)) if (a.efforts?.[k]) cands.push(a.efforts[k] * Math.pow(seg.distance_m / d, RIEGEL));
+    return cands.length ? Math.min(...cands) * OFF_BIKE * f : NaN;
+  }
+  return NaN;
+}
+
+function legStatus(seg, acts) {
+  const rec = recent(acts, seg.sport);
+  const proj = rec.map((a) => projectFrom(a, seg)).filter(Number.isFinite);
+  const out = { proj: proj.length ? bestN(proj) : NaN, n: proj.length, note: "" };
+  if (seg.sport === "Ride") {
+    const w = rec.map((a) => a.watts).filter(Boolean);
+    out.watts = w.length ? -bestN(w.map((x) => -x)) : NaN; // median of top 3 average powers
+    if (!proj.length && rec.some((a) => a.indoor)) out.note = "only indoor rides recently; projection uses outdoor rides";
+  }
+  if (seg.sport === "Run") {
+    const longest = Math.max(0, ...rec.map((a) => a.dist));
+    if (proj.length && longest < 8000) out.note = `low confidence: longest recent run ${num(longest / 1000, 1)} km`;
+  }
+  if (!proj.length && !out.note) out.note = `no ${seg.label.toLowerCase()} sessions in the last ${RECENT_DAYS / 7} weeks`;
+  return out;
+}
+
+// Where a time lands in the field, in words ("top 25%", "top half", ...).
+const LEVEL_WORDS = { "Top 10%": "top 10% of the field", "Top 25%": "top 25% of the field", "Median": "top half of the field",
+  "Beginner (75th pct)": "beginner range (top 75%)", "Back of pack (90th pct)": "back of the pack (top 90%)" };
+function levelOf(t, bench, levels) {
+  if (!Number.isFinite(t)) return null;
+  for (const l of levels) if (t <= bench[l]) return LEVEL_WORDS[l] || `within ${l}`;
+  return "slowest 10% of the field";
+}
+const hmsLong = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return `${h ? h + ":" + String(m).padStart(2, "0") : m}:${String(x).padStart(2, "0")}`; };
+
+function bulletHTML(bench, levels, you) {
+  const vals = levels.map((l) => bench[l]);
+  let lo = Math.min(vals[0] * 0.9, Number.isFinite(you) ? you * 0.97 : Infinity);
+  let hi = Math.max(vals.at(-1) * 1.1, Number.isFinite(you) ? you * 1.03 : 0);
+  const pos = (t) => ((t - lo) / (hi - lo)) * 100;
+  const edges = [lo, ...vals, hi];
+  let html = '<div class="bullet">';
+  for (let i = 0; i < edges.length - 1; i++)
+    html += `<div class="band" style="left:${pos(edges[i])}%;width:${pos(edges[i + 1]) - pos(edges[i])}%;background:${LEVEL_COLORS[i]}" title="${i === 0 ? "faster than " + levels[0] : i === edges.length - 2 ? "slower than " + levels.at(-1) : levels[i - 1] + " – " + levels[i]}"></div>`;
+  vals.forEach((v, i) => (html += `<div class="tick" style="left:${pos(v)}%" title="${levels[i]}">${hmsLong(v)}</div>`));
+  if (Number.isFinite(you)) html += `<div class="you" style="left:${pos(you)}%"></div><div class="you-label" style="left:${pos(you)}%">You ${hmsLong(you)}</div>`;
+  return html + "</div>";
+}
+
+function renderGoals(acts) {
+  const goals = window.FT_GOALS || [];
+  const box = document.getElementById("goals");
+  box.hidden = !goals.length;
+  if (!goals.length) return;
+  const pick = document.getElementById("goal-pick");
+  if (!pick.options.length) {
+    pick.innerHTML = goals.map((g, i) => `<option value="${i}">${g.name}</option>`).join("");
+    pick.hidden = goals.length < 2;
+    pick.onchange = () => { goalIdx = +pick.value; renderGoals(ALL); };
+  }
+  const g = goals[goalIdx];
+  const L = g.levels;
+  document.getElementById("goal-title").textContent = `Goal · ${g.name}`;
+  if (g.date) {
+    const day = new Date(g.date + "T12:00:00");
+    const weeks = Math.round((day - Date.now()) / (7 * 86400e3));
+    document.getElementById("goal-when").textContent = `${fmtDate(day)} · ${g.location} · ${weeks > 0 ? weeks + " weeks to go" : "past"}`;
+  }
+  document.getElementById("goal-sub").textContent =
+    `Your projection uses your fastest sessions from the last ${RECENT_DAYS / 7} weeks, adjusted for this course. Bars show where the field finishes each leg.`;
+
+  let finish = 0, finishOk = true, rows = "";
+  rows += `<div class="goal-legend">${["Faster than " + L[0], ...L.slice(0, -1).map((l, i) => `${l} – ${L[i + 1]}`), "Slower than " + L.at(-1)]
+    .map((t, i) => `<span><i style="background:${LEVEL_COLORS[i]}"></i>${t}</span>`).join("")}<span><i style="background:#fff"></i>You (projected)</span></div>`;
+  for (const seg of g.segments) {
+    const st = legStatus(seg, acts);
+    const lvl = levelOf(st.proj, seg.benchmarks_s, L);
+    const gap = Number.isFinite(st.proj) ? st.proj - seg.benchmarks_s["Median"] : NaN;
+    if (Number.isFinite(st.proj)) finish += st.proj; else finishOk = false;
+    let verdict = Number.isFinite(st.proj)
+      ? `<b>${hmsLong(st.proj)}</b> · ${lvl}<br><span class="muted">${gap > 0 ? hmsLong(gap) + " slower than median" : hmsLong(-gap) + " faster than median"}</span>`
+      : `<span class="muted">No projection yet</span>`;
+    if (seg.sport === "Ride") {
+      const need = seg.watts_needed["Median"];
+      verdict += `<br><span class="muted">Median needs ~${need} W${Number.isFinite(st.watts) ? ` · you average ${Math.round(st.watts)} W` : " · no power data yet"}</span>`;
+    }
+    if (st.note) verdict += `<br><span class="muted">${st.note}</span>`;
+    rows += `<div class="leg"><div class="leg-name">${seg.label}<span class="muted">${num(seg.distance_m / 1000, 1)} km${seg.elevation_m ? ` · ↑${seg.elevation_m} m` : ""}</span></div>
+      ${bulletHTML(seg.benchmarks_s, L, st.proj)}<div class="leg-verdict">${verdict}</div></div>`;
+  }
+  const tr = g.transitions_s?.["Median"] || 0;
+  const fin = finishOk ? finish + tr : NaN;
+  rows += `<div class="leg"><div class="leg-name">Finish<span class="muted">incl. ~${hmsLong(tr)} transitions</span></div>
+    ${bulletHTML(g.finish_s, L, fin)}<div class="leg-verdict">${finishOk ? `<b>${hmsLong(fin)}</b> · ${levelOf(fin, g.finish_s, L)}${g.cutoff_s ? `<br><span class="muted">cut-off ${hmsLong(g.cutoff_s)}</span>` : ""}` : `<span class="muted">Needs a projection for every leg</span>`}</div></div>`;
+  document.getElementById("goal-legs").innerHTML = rows;
+
+  // Trends: what each session projects to, over time, against the field's levels.
+  const wrap = document.getElementById("goal-trends");
+  wrap.innerHTML = g.segments.map((seg) => `<div class="card"><div class="card-head"><h2>${seg.label} vs field over time</h2>
+      ${seg.sport === "Ride" ? '<div class="metric-bar" style="margin:0"><button data-m="time">Projected time</button><button data-m="power">Power</button></div>' : ""}</div>
+      <div class="chart"><canvas id="gt-${seg.sport}"></canvas></div></div>`).join("");
+  for (const seg of g.segments) {
+    const bar = wrap.querySelector(`#gt-${seg.sport}`).closest(".card").querySelector(".metric-bar");
+    const mode = goalCharts.rideMode || "time";
+    if (bar) {
+      bar.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === mode));
+      bar.onclick = (e) => { const m = e.target.closest("button")?.dataset.m; if (m) { goalCharts.rideMode = m; renderGoals(ALL); } };
+    }
+    goalTrend(seg, acts, L, seg.sport === "Ride" && mode === "power");
+  }
+
+  document.getElementById("goal-notes").innerHTML = `<ul>${g.notes.map((n) => `<li>${n}</li>`).join("")}
+    <li>Projections: swim and bike scale your recent pace to the race distance; run uses Riegel (exponent ${RIEGEL}) from your best recent run or effort, plus ${Math.round((OFF_BIKE - 1) * 100)}% for running off the bike. Each is multiplied by the course factor.</li>
+    ${g.segments.some((s) => s.watts_needed) ? `<li>Power needed assumes a ${g.assumptions.weight_kg} kg rider${g.assumptions.weight_set ? "" : " (not set: add athlete.weight_kg in config.json)"}, CdA ${g.assumptions.cda}, and the course's climbing.</li>` : ""}
+    </ul><p>Sources: ${g.sources.map((u) => `<a href="${u}" target="_blank" rel="noopener">${new URL(u).hostname}</a>`).join(" · ")} (checked ${g.researched})</p>`;
+}
+
+const endLabels = {
+  id: "endLabels",
+  afterDatasetsDraw(chart) {
+    const { ctx, chartArea } = chart;
+    chart.data.datasets.forEach((ds, i) => {
+      if (!ds.endLabel || !chart.isDatasetVisible(i)) return;
+      const pt = chart.getDatasetMeta(i).data.at(-1);
+      if (!pt || pt.y < chartArea.top || pt.y > chartArea.bottom) return;
+      ctx.save(); ctx.font = "10px " + Chart.defaults.font.family; ctx.fillStyle = TEXT2; ctx.textAlign = "right";
+      ctx.fillText(ds.endLabel, chartArea.right - 2, pt.y - 4); ctx.restore();
+    });
+  },
+};
+
+function goalTrend(seg, acts, levels, power) {
+  const id = `gt-${seg.sport}`;
+  goalCharts[id]?.destroy();
+  const canvas = document.getElementById(id);
+  const pts = acts.filter((a) => a.sport === seg.sport)
+    .map((a) => ({ x: +new Date(a.date), y: power ? a.watts ?? NaN : projectFrom(a, seg), a }))
+    .filter((p) => Number.isFinite(p.y)).sort((p, q) => p.x - q.x);
+  if (!pts.length) {
+    canvas.insertAdjacentHTML("afterend", `<div class="empty">${power ? "No rides with power data yet" : `No ${seg.label.toLowerCase()} sessions to project from yet`}</div>`);
+    canvas.style.display = "none";
+    return;
+  }
+  const x0 = pts[0].x, x1 = Math.max(pts.at(-1).x, Date.now());
+  const show = ["Top 25%", "Median", "Beginner (75th pct)"].filter((l) => levels.includes(l));
+  const ref = power ? seg.watts_needed : seg.benchmarks_s;
+  const fmt = power ? (v) => `${Math.round(v)} W` : hmsLong;
+  goalCharts[id] = new Chart(canvas, {
+    data: { datasets: [
+      { type: "scatter", label: power ? "Ride power" : "Projected", data: pts, pointRadius: 4, pointHoverRadius: 6, pointHitRadius: 8,
+        backgroundColor: COLOR[seg.sport] + "99", borderColor: SURFACE, borderWidth: 1 },
+      { type: "line", label: "6-week median", data: rollingMedian(pts), borderColor: COLOR[seg.sport], borderWidth: 2, pointRadius: 0, pointHitRadius: 0, cubicInterpolationMode: "monotone" },
+      ...show.map((l, i) => ({ type: "line", label: l, endLabel: `${l.replace(/ \(.*/, "")} ${fmt(ref[l])}`,
+        data: [{ x: x0, y: ref[l] }, { x: x1, y: ref[l] }], borderColor: ["#9c9c9c", "#cfcfcf", "#6f6f6f"][i],
+        borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, pointHitRadius: 0 })),
+    ] },
+    options: {
+      interaction: { mode: "nearest", intersect: true },
+      scales: { x: { ...timeAxis, min: x0 - 3 * 86400e3, max: x1 + 3 * 86400e3 }, y: { reverse: !power, grid: { color: GRID }, border: { display: false }, ticks: { callback: fmt } } },
+      plugins: { tooltip: { filter: (i) => i.datasetIndex === 0, callbacks: {
+        title: (it) => it[0]?.raw.a.name,
+        label: (i) => `${fmtDate(i.raw.x)} · ${power ? "avg power" : "projects to"} ${fmt(i.raw.y)}`,
+      } } },
+    },
+    plugins: [endLabels],
+  });
+}
+
 // ---------- render ----------
 function renderTiles(acts) {
   const dist = acts.reduce((s, a) => s + a.dist, 0) / 1000;
@@ -305,6 +495,7 @@ function render() {
   renderMetric("c-power", acts);
   renderMetric("c-swim", acts);
   renderBests(acts);
+  renderGoals(ALL); // goals look at your recent sessions regardless of the filters above
   renderTable(acts);
 }
 
@@ -367,6 +558,7 @@ async function main() {
   const data = await loadData();
   if (!data) return; // waiting for sign-in
   ALL = data.activities;
+  window.FT_GOALS = data.goals || [];
   document.getElementById("updated").textContent = `Updated ${new Date(data.updated).toLocaleString()} · ${ALL.length} activities`;
 
   renderChips();

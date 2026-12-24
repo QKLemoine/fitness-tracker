@@ -102,6 +102,32 @@ The Action runs every hour, on every push to `main`, and from the Actions tab (*
   { "privacy_zones": [{ "lat": 33.7756, "lng": -84.3963, "radius_m": 400 }] }
   ```
 
+## Goals: compare yourself with an event's field
+
+`goals/` holds benchmark files for events you're training for, and `config.json` → `goals` lists which ones the dashboard shows. `goals/im703-augusta.json` (IRONMAN 70.3 Augusta, 26 Sept 2027) is included. It has per-leg finish percentiles (fastest 10% and 25%, median, 75th and 90th percentile) from 7,925 finishers in 2021–2025, plus transitions, cut-off, course climbing, and how fast each leg runs relative to an average 70.3.
+
+The dashboard's Goals section shows, for each leg:
+- where the field finishes, with **your projected time** marked;
+- the gap to the median;
+- for the bike, the **power the median rider needs** on that course next to your average power;
+- a chart of what each of your sessions projects to over time, against the median, top-25% and beginner lines. The bike chart can switch to power.
+
+How projections work:
+- **Swim and bike:** your fastest recent pace (median of your 3 best sessions in the last 8 weeks) scaled to the race distance.
+- **Run:** Riegel's formula from your best recent run or effort, plus 8% for running off the bike.
+- **All legs:** each is multiplied by the course factor.
+
+Set `athlete.weight_kg` in `config.json` for accurate power estimates; 75 kg is assumed until then.
+
+Add another event (optional, uses Claude with web search):
+
+```bash
+.venv/bin/pip install anthropic
+.venv/bin/python scripts/add_goal.py "Publix Atlanta Half Marathon 2027" --activate
+```
+
+It writes `goals/<id>.json` with its sources. Check the numbers, or write or edit the file by hand.
+
 ## Indoor, pool and treadmill sessions
 
 Activities without GPS still count everywhere. They're in the totals, weekly time and table, and in each sport's chart as hollow dots. On the Runs, Rides and Swims charts, switch to *Distance* or *Time* for sessions with no pace or speed.

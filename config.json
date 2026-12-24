@@ -27,5 +27,16 @@
       "label": "Home"
     }
   },
-  "_no_gps_locations_note": "Where pool, treadmill and indoor-bike sessions (no GPS) are pinned on the map. Unset sports go to the middle of your routes."
+  "_no_gps_locations_note": "Where pool, treadmill and indoor-bike sessions (no GPS) are pinned on the map. Unset sports go to the middle of your routes.",
+  "goals": [
+    "im703-augusta"
+  ],
+  "_goals_note": "Goal events to compare against: file names in goals/ (without .json). Add new ones with scripts/add_goal.py.",
+  "athlete": {
+    "weight_kg": null,
+    "bike_kg": 9,
+    "cda": 0.3,
+    "crr": 0.005
+  },
+  "_athlete_note": "Used to estimate the power a bike split needs. weight_kg unset = 75 kg assumed. cda 0.30 = road bike in drops / clip-ons; ~0.25 for a tri bike in aero."
 }

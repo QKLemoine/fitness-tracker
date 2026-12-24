@@ -76,3 +76,29 @@ select { background: var(--surface-1); color: var(--text-primary); border: 1px s
 .spot-icon { background: none; border: none; }
 .spot { display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--c) 30%, #111); border: 2px dashed var(--c); color: #fff; font-weight: 700; font-size: 12px; box-shadow: 0 0 0 3px rgba(0,0,0,.45); }
 .spot-list { margin-top: 6px; max-height: 180px; overflow: auto; font-size: 12px; line-height: 1.5; }
+
+/* ---------- goals ---------- */
+.goal-controls { display: flex; gap: 10px; align-items: center; }
+.goal-sub { margin: -6px 0 14px; }
+.goal-legs { display: grid; gap: 14px; margin-bottom: 16px; }
+.leg { display: grid; grid-template-columns: 150px 1fr 230px; gap: 14px; align-items: center; }
+.leg-name { font-weight: 600; }
+.leg-name .muted { display: block; font-weight: 400; }
+.leg-verdict { font-size: 13px; }
+.leg-verdict b { font-variant-numeric: tabular-nums; }
+.bullet { position: relative; height: 34px; }
+.bullet .band { position: absolute; top: 9px; height: 14px; border-right: 2px solid var(--surface-1); }
+.bullet .band:first-child { border-radius: 4px 0 0 4px; }
+.bullet .band:last-of-type { border-radius: 0 4px 4px 0; border-right: 0; }
+.bullet .tick { position: absolute; top: 26px; font-size: 10px; color: var(--text-secondary); transform: translateX(-50%); white-space: nowrap; }
+.bullet .you { position: absolute; top: 2px; width: 4px; height: 28px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 2px var(--surface-1); transform: translateX(-50%); }
+.bullet .you-label { position: absolute; top: -14px; font-size: 11px; font-weight: 600; transform: translateX(-50%); white-space: nowrap; }
+.goal-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--text-secondary); margin: 0 0 12px 164px; }
+.goal-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.goal-trends { margin-bottom: 8px; }
+.goal-trends .card { background: var(--bg); }
+.goal-notes { margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
+.goal-notes summary { cursor: pointer; }
+.goal-notes li { margin: 4px 0; }
+.goal-notes a { color: var(--text-secondary); }
+@media (max-width: 800px) { .leg { grid-template-columns: 1fr; } .goal-legend { margin-left: 0; } }

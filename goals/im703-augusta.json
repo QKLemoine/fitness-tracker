@@ -1,0 +1,90 @@
+{
+  "id": "im703-augusta",
+  "name": "IRONMAN 70.3 Augusta",
+  "type": "triathlon",
+  "location": "Augusta, Georgia",
+  "date": "2027-09-26",
+  "levels": [
+    "Top 10%",
+    "Top 25%",
+    "Median",
+    "Beginner (75th pct)",
+    "Back of pack (90th pct)"
+  ],
+  "segments": [
+    {
+      "sport": "Swim",
+      "label": "Swim",
+      "distance_m": 1900,
+      "course": "Point-to-point downstream river swim (Savannah River), rolling start, ~23 \u00b0C water.",
+      "course_factor": 0.811,
+      "benchmarks_s": {
+        "Top 10%": 1499,
+        "Top 25%": 1649,
+        "Median": 1821,
+        "Beginner (75th pct)": 2028,
+        "Back of pack (90th pct)": 2260
+      }
+    },
+    {
+      "sport": "Ride",
+      "label": "Bike",
+      "distance_m": 90000,
+      "elevation_m": 565,
+      "course": "Single 56-mile loop into the backcountry: rolling hills, several long climbs, some technical sections.",
+      "course_factor": 1.029,
+      "benchmarks_s": {
+        "Top 10%": 9249,
+        "Top 25%": 10068,
+        "Median": 11059,
+        "Beginner (75th pct)": 12203,
+        "Back of pack (90th pct)": 13386
+      }
+    },
+    {
+      "sport": "Run",
+      "label": "Run",
+      "distance_m": 21100,
+      "elevation_m": 120,
+      "course": "Riverwalk and North Augusta Greeneway, mostly shaded, minor rolling; late-September heat.",
+      "course_factor": 1.132,
+      "benchmarks_s": {
+        "Top 10%": 6175,
+        "Top 25%": 7133,
+        "Median": 8418,
+        "Beginner (75th pct)": 9873,
+        "Back of pack (90th pct)": 11182
+      }
+    }
+  ],
+  "transitions_s": {
+    "Top 10%": 560,
+    "Top 25%": 621,
+    "Median": 796,
+    "Beginner (75th pct)": 980,
+    "Back of pack (90th pct)": 1200
+  },
+  "finish_s": {
+    "Top 10%": 17703,
+    "Top 25%": 19774,
+    "Median": 22214,
+    "Beginner (75th pct)": 24980,
+    "Back of pack (90th pct)": 27454
+  },
+  "cutoff_s": 30600,
+  "notes": [
+    "Percentiles are per leg over 7,925 age-group and pro finishers, 2021\u20132025. Leg medians come from different athletes, so they don't add up exactly to the median finish.",
+    "2026 edition for comparison: median swim 32:11, bike 3:07:27, run 2:15:00, transitions 13:42, finish 6:12:00.",
+    "Course factors compare a typical age grouper here with an average 70.3: swim 18.9% faster (current), bike 2.9% slower, run 13.2% slower (heat). Your projections apply them.",
+    "Transitions: median T1 8:14 + T2 5:02. Top-25% values ~6:42 + 3:39. The 10th/75th/90th transition values are estimates.",
+    "Median men 18\u201324 in 2026: 6:04:12; women 18\u201324: 6:27:16."
+  ],
+  "sources": [
+    "https://www.keirolabs.com/events/ironman-70-3-augusta",
+    "https://triathlon.fyi/races/augusta-half/times",
+    "https://thefinisherapp.com/analysis/courses/ironman-70-3-augusta/",
+    "https://triathlonatlas.com/en/races/ironman-70-3-augusta",
+    "https://www.ironman.com/races/im703-augusta/course"
+  ],
+  "researched": "2026-12-24"
+}
