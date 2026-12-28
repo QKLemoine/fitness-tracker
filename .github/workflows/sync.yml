@@ -43,6 +43,7 @@ jobs:
           STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}           # optional, needs a Strava subscription
           STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
           STRAVA_REFRESH_TOKEN: ${{ secrets.STRAVA_REFRESH_TOKEN }}
+          PUBLIC_PRIVACY_ZONES: ${{ secrets.PUBLIC_PRIVACY_ZONES }}   # optional: [{"lat":..,"lon":..,"radiusMeters":800}]
           GH_TOKEN: ${{ secrets.GH_PAT }}   # optional: lets the job save a rotated Strava refresh token
         run: python scripts/update.py
       - name: Assemble Pages site (code + route-free summary only)
@@ -55,19 +56,20 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-      - name: Tell the portfolio to rebuild
-        if: steps.update.outputs.changed == 'true' && env.HOOK != ''
-        env:
-          HOOK: ${{ secrets.PORTFOLIO_DEPLOY_HOOK }}
-        run: curl -fsS -X POST "$HOOK" > /dev/null
 
   pages:
     needs: sync
     if: needs.sync.outputs.changed == 'true' || github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    env:
+      HOOK: ${{ secrets.PORTFOLIO_DEPLOY_HOOK }}
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+      # After the new summary.json is live: the portfolio's build reads its ride map from it.
+      - name: Tell the portfolio to rebuild
+        if: needs.sync.outputs.changed == 'true' && env.HOOK != ''
+        run: curl -fsS -X POST "$HOOK" > /dev/null

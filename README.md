@@ -172,6 +172,16 @@ python3 scripts/ask.py --days 30 "Write a short recap of this month"
 
 It sends Claude a compact table of activities from the chosen window (no routes). Strava's API terms don't allow sending data obtained *through the Strava API* to AI tools, so if you turn on the Strava API source, leave those activities out of `ask.py`.
 
+## Portfolio ride map
+
+`summary.json` (public, on GitHub Pages) includes `rides`, a ride heatmap in the same shape as the portfolio's `src/content/cycling/rides.json`. Before anything is published:
+- 500 m is cut off both ends of every outdoor ride;
+- points within 800 m of any spot where two or more rides start or end are dropped;
+- points inside the zones in `config.json` `privacy_zones` and the `PUBLIC_PRIVACY_ZONES` secret are dropped (JSON, e.g. `[{"lat": 33.7, "lon": -84.4, "radiusMeters": 800}]`; kept out of the public repo);
+- points are thinned to 40 m spacing.
+
+Ride stats in it (distance this year, total, longest, climbing) count every ride, indoor included. The portfolio's `npm run build` pulls this before each deploy. When rides change, the Action calls the `PORTFOLIO_DEPLOY_HOOK` secret (a Vercel deploy hook) after Pages is updated.
+
 ## Using the data elsewhere
 
 Public summary, e.g. in the portfolio:

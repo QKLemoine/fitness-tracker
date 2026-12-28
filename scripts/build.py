@@ -2,7 +2,9 @@
 """Convert data/activities.jsonl into everything else:
 
   site/data.json         what the dashboard reads (routes trimmed by privacy zones)
-  public/summary.json    small, route-free stats for the portfolio and other tools
+  public/summary.json    small public stats for the portfolio and other tools, plus a
+                         privacy-cut ride heatmap ("rides": routes with ends trimmed,
+                         privacy zones and frequent start/end points removed)
   data/activities.db     SQLite copy for ad-hoc queries (not committed)
 """
 from __future__ import annotations
@@ -51,6 +53,75 @@ def private_trim(poly: str) -> list[str]:
     if len(cur) > 1:
         segs.append(cur)
     return [encode(s) for s in segs]
+
+
+# --- public ride heatmap (for the portfolio) -------------------------------------
+PUBLIC_TRIM_M = 500        # cut this much off both ends of every ride
+PUBLIC_SPACING_M = 40      # thin points closer than this; invisible at heatmap size
+AUTO_ZONE_NEAR_M = 400     # ride ends this close to another ride's end mark a frequent spot...
+AUTO_ZONE_RADIUS_M = 800   # ...hidden within this radius
+
+
+def public_zones(tracks: list[list[tuple[float, float]]]) -> list[tuple[float, float, float]]:
+    """(lat, lng, radius_m) zones: config.json's, the PUBLIC_PRIVACY_ZONES secret's, and
+    automatic ones around any spot where two or more rides start or end."""
+    zones = [(z["lat"], z.get("lng", z.get("lon")), z.get("radius_m", z.get("radiusMeters", 800)))
+             for z in CONFIG.get("privacy_zones", [])]
+    extra = os.environ.get("PUBLIC_PRIVACY_ZONES", "").strip()
+    if extra:
+        zones += [(z["lat"], z.get("lng", z.get("lon")), z.get("radius_m", z.get("radiusMeters", 800)))
+                  for z in json.loads(extra)]
+    ends = [t[i] for t in tracks for i in (0, -1)]
+    for i, e in enumerate(ends):
+        if any(j // 2 != i // 2 and meters(e, o) < AUTO_ZONE_NEAR_M for j, o in enumerate(ends)):
+            zones.append((e[0], e[1], AUTO_ZONE_RADIUS_M))
+    return zones
+
+
+def trim_ends(pts: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    start, run = 0, 0.0
+    while start < len(pts) - 1 and run < PUBLIC_TRIM_M:
+        run += meters(pts[start], pts[start + 1]); start += 1
+    end, run = len(pts) - 1, 0.0
+    while end > start and run < PUBLIC_TRIM_M:
+        run += meters(pts[end], pts[end - 1]); end -= 1
+    return pts[start:end + 1]
+
+
+def public_rides(acts: list[dict]) -> dict:
+    """Same shape as the portfolio's src/content/cycling/rides.json."""
+    year = date.today().year
+    rides = [a for a in acts if sport_of(a) == "Ride"]
+    outdoor = [a for a in rides if a.get("polyline") and not a.get("trainer")]
+    tracks = [decode(a["polyline"]) for a in outdoor]
+    tracks = [t for t in tracks if len(t) > 1]
+    zones = public_zones(tracks)
+    routes = []
+    for t in tracks:
+        seg = []
+        for p in trim_ends(t) + [None]:
+            if p is None or any(meters(p, (la, lo)) < r for la, lo, r in zones):
+                if len(seg) > 1:
+                    kept = [seg[0]]
+                    for q in seg[1:-1]:
+                        if meters(kept[-1], q) >= PUBLIC_SPACING_M:
+                            kept.append(q)
+                    kept.append(seg[-1])
+                    routes.append([[round(lo, 5), round(la, 5)] for la, lo in kept])
+                seg = []
+            else:
+                seg.append(p)
+    km = lambda m: round(m / 1000)
+    return {
+        "sample": False, "source": "fitness-tracker", "year": year, "rideCount": len(rides),
+        "stats": {
+            "distanceThisYearKm": km(sum(a.get("distance", 0) for a in rides if a["start_date_local"].startswith(str(year)))),
+            "totalDistanceKm": km(sum(a.get("distance", 0) for a in rides)),
+            "longestRideKm": km(max((a.get("distance", 0) for a in rides), default=0)),
+            "totalElevationM": round(sum(a.get("total_elevation_gain") or 0 for a in rides)),
+        },
+        "routes": routes,
+    }
 
 
 # --- outputs -------------------------------------------------------------------
@@ -214,6 +285,7 @@ def main() -> None:
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     dash = {"updated": now, "activities": rows, "goals": load_goals()}
     summ = summary(rows)
+    summ["rides"] = public_rides(acts)
 
     # Local copies (gitignored): for local viewing, SQL, and the Pages build of summary.json.
     (ROOT / "site").mkdir(exist_ok=True)
@@ -226,6 +298,8 @@ def main() -> None:
     if USE_SUPABASE:
         prev = get_document("dashboard")
         changed = prev is None or {k: prev.get(k) for k in ("activities", "goals")} != json.loads(json.dumps({"activities": rows, "goals": dash["goals"]}))
+        prev_summ = get_document("public_summary") or {}
+        changed = changed or prev_summ.get("rides") != json.loads(json.dumps(summ["rides"]))
         if changed:
             put_document("dashboard", dash)
             put_document("public_summary", summ)
