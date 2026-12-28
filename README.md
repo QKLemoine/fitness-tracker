@@ -39,6 +39,16 @@ This is already set up for this repo (project `fitness-tracker`, owner `qklemoin
 
 Free Supabase projects pause after about a week with no activity; the hourly Action keeps it active.
 
+### Strava bookmark (free, one click): your latest activities
+
+The quickest way to bring in new Strava activities, with no API, subscription or email:
+
+1. Open `tools/strava-bookmarklet.html` in Chrome and drag the **Strava → tracker** button to your bookmarks bar. Do this once.
+2. On strava.com (signed in), click the bookmark. It reads your own training list and GPX routes from Strava's website, as your browser already can, and saves `strava-pull-DATE.json` to Downloads. Your latest 30 activities are included; choose OK when asked to pull everything instead. Nothing is sent anywhere else.
+3. Run `python3 scripts/update.py`. It picks up the file from Downloads, updates Supabase and the dashboard, and moves the file to `imports/done/`.
+
+Activities keep their Strava ids, so pulling the same ones again just refreshes them. A later full export merges with them too. The bookmark reads Strava's summary numbers and the GPS file. Heart rate and power come from the GPX when your device recorded them; indoor rides without a GPX keep only the summary.
+
 ### Strava export (free, manual): your full history
 
 1. On strava.com, go to **Settings → My Account → Download or Delete Your Account → Request your archive**. Strava emails a link to a zip, usually within a few hours.
@@ -104,7 +114,7 @@ The Action runs every hour, on every push to `main`, and from the Actions tab (*
 
 ## Goals: compare yourself with an event's field
 
-`goals/` holds benchmark files for events you're training for, and `config.json` → `goals` lists which ones the dashboard shows. `goals/im703-augusta.json` (IRONMAN 70.3 Augusta, 26 Sept 2027) is included. It has per-leg finish percentiles (fastest 10% and 25%, median, 75th and 90th percentile) from 7,925 finishers in 2021–2025, plus transitions, cut-off, course climbing, and how fast each leg runs relative to an average 70.3.
+`goals/` holds benchmark files for events you're training for, and `config.json` → `goals` lists which ones the dashboard shows. Included: IRONMAN 70.3 Augusta (26 Sept 2027), IRONMAN 70.3 Chattanooga (16 May 2027) and the Atlanta Half Marathon (7 March 2027). The Augusta file It has per-leg finish percentiles (fastest 10% and 25%, median, 75th and 90th percentile) from 7,925 finishers in 2021–2025, plus transitions, cut-off, course climbing, and how fast each leg runs relative to an average 70.3.
 
 The dashboard's Goals section shows, for each leg:
 - where the field finishes, with **your projected time** marked;

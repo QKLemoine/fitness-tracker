@@ -4,7 +4,9 @@
   python scripts/import_files.py ~/Downloads/export_12345678.zip   # Strava "Download your data" zip
   python scripts/import_files.py ~/Downloads/export_12345678/      # ...or the unzipped folder
   python scripts/import_files.py ride.gpx run.fit.gz               # single activity files
+  python scripts/import_files.py ~/Downloads/strava-pull-2026-12-28.json  # from the Strava bookmarklet
   python scripts/import_files.py                                   # everything waiting in imports/ (local only, gitignored)
+                                                                   # plus any strava-pull-*.json in ~/Downloads
 
 Files in imports/ are moved to imports/done/ once imported. Run this on your own machine;
 activity files never go in the repo. Re-importing is safe:
@@ -29,6 +31,7 @@ from store import Store
 from tracks import read_bytes, summarize
 
 INBOX = ROOT / "imports"
+DOWNLOADS = Path.home() / "Downloads"
 DONE = INBOX / "done"
 TRACK_EXT = (".gpx", ".tcx", ".fit", ".gpx.gz", ".tcx.gz", ".fit.gz")
 CONFIG = json.loads((ROOT / "config.json").read_text())
@@ -133,6 +136,39 @@ def import_strava_export(path: Path, store: Store) -> None:
     print(f"Strava export {path.name}: {len(rows)} activities read" + (f", {failed} files unreadable" if failed else ""))
 
 
+# ------------------------------------------------------------ Strava bookmarklet pull
+def import_strava_pull(path: Path, store: Store) -> None:
+    """A strava-pull-*.json saved by tools/strava-bookmarklet.html from strava.com in your browser."""
+    doc = json.loads(path.read_text())
+    if doc.get("kind") != "strava-pull":
+        raise ValueError("not a Strava bookmarklet file")
+    gpx = doc.get("gpx") or {}
+    for a in doc["activities"]:
+        ts = datetime.strptime(a["start_time"], "%Y-%m-%dT%H:%M:%S%z").timestamp()
+        rec = {
+            "id": f"strava:{a['id']}", "source": "strava_export",
+            "name": a.get("name") or "", "sport_type": (a.get("sport_type") or "Workout").replace(" ", ""),
+            "start_date": iso_utc(ts), "start_date_local": iso_local(ts),
+            "distance": num(a.get("distance_raw")), "moving_time": num(a.get("moving_time_raw")),
+            "elapsed_time": num(a.get("elapsed_time_raw")), "total_elevation_gain": num(a.get("elevation_gain_raw")),
+            "trainer": bool(a.get("trainer")) or None, "commute": bool(a.get("commute")) or None,
+        }
+        text = gpx.get(str(a["id"]))
+        if text:
+            try:
+                trk = summarize(read_bytes(f"{a['id']}.gpx", text.encode()))
+                for k in ("polyline", "best_efforts", "average_heartrate", "max_heartrate",
+                          "average_cadence", "average_watts", "total_elevation_gain"):
+                    if rec.get(k) is None and trk.get(k) is not None:
+                        rec[k] = trk[k]
+            except Exception as e:
+                print(f"  could not read route of {a['id']}: {e}", file=sys.stderr)
+        if rec["moving_time"] and rec["distance"]:
+            rec["average_speed"] = rec["distance"] / rec["moving_time"]
+        store.upsert({k: v for k, v in rec.items() if v is not None})
+    print(f"Strava pull {path.name}: {len(doc['activities'])} activities, {len(gpx)} routes")
+
+
 # ------------------------------------------------------------ loose files
 def import_track(name: str, data: bytes, store: Store) -> bool:
     parsed = read_bytes(name, data)
@@ -157,6 +193,7 @@ def main() -> None:
     from_inbox = not args
     if from_inbox:
         args = sorted(p for p in INBOX.glob("*") if p.is_file() and not p.name.startswith("."))
+        args += sorted(DOWNLOADS.glob("strava-pull-*.json"))
         if not args:
             print("imports/: nothing to import.")
             return
@@ -165,7 +202,10 @@ def main() -> None:
     done = []
     for p in args:
         low = p.name.lower()
-        if p.is_dir() or low.endswith(".zip"):
+        if low.startswith("strava-pull") and low.endswith(".json"):
+            import_strava_pull(p, store)
+            done.append(p)
+        elif p.is_dir() or low.endswith(".zip"):
             import_strava_export(p, store)
             done.append(p)
         elif low.endswith(TRACK_EXT):

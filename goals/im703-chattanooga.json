@@ -1,0 +1,94 @@
+{
+  "id": "im703-chattanooga",
+  "name": "IRONMAN 70.3 Chattanooga",
+  "type": "triathlon",
+  "location": "Chattanooga, Tennessee",
+  "date": "2027-05-16",
+  "levels": [
+    "Top 10%",
+    "Top 25%",
+    "Median",
+    "Beginner (75th pct)",
+    "Back of pack (90th pct)"
+  ],
+  "segments": [
+    {
+      "sport": "Swim",
+      "label": "Swim",
+      "distance_m": 1900,
+      "course": "Point-to-point downstream swim in the Tennessee River to Ross's Landing, rolling start, calm water, ~22\u201323 \u00b0C, usually wetsuit-legal. Measures ~2.3\u20132.4 km, but the current makes it fast. Sighting matters because the current can push you off line.",
+      "course_factor": 0.918,
+      "benchmarks_s": {
+        "Top 10%": 1884,
+        "Top 25%": 2067,
+        "Median": 2276,
+        "Beginner (75th pct)": 2522,
+        "Back of pack (90th pct)": 2810
+      }
+    },
+    {
+      "sport": "Ride",
+      "label": "Bike",
+      "distance_m": 90000,
+      "elevation_m": 667,
+      "course": "Rolling to hilly: ~18 km south out of town, then a ~55 km loop through north Georgia past Lookout Mountain and Chickamauga, with 5 categorised climbs (1 moderate).",
+      "course_factor": 1.0,
+      "benchmarks_s": {
+        "Top 10%": 9064,
+        "Top 25%": 9819,
+        "Median": 10727,
+        "Beginner (75th pct)": 11789,
+        "Back of pack (90th pct)": 12872
+      }
+    },
+    {
+      "sport": "Run",
+      "label": "Run",
+      "distance_m": 21100,
+      "elevation_m": 239,
+      "course": "Two loops: downtown, Riverwalk, Veterans Bridge and North Shore. Repeated steep bridge and North Shore climbs and descents, partial shade, mid-May heat (air 17\u201332 \u00b0C).",
+      "course_factor": 1.103,
+      "benchmarks_s": {
+        "Top 10%": 6161,
+        "Top 25%": 7068,
+        "Median": 8278,
+        "Beginner (75th pct)": 9691,
+        "Back of pack (90th pct)": 11000
+      }
+    }
+  ],
+  "transitions_s": {
+    "Top 10%": 480,
+    "Top 25%": 562,
+    "Median": 737,
+    "Beginner (75th pct)": 907,
+    "Back of pack (90th pct)": 1110
+  },
+  "finish_s": {
+    "Top 10%": 17082,
+    "Top 25%": 19141,
+    "Median": 21696,
+    "Beginner (75th pct)": 24495,
+    "Back of pack (90th pct)": 27046
+  },
+  "cutoff_s": 30600,
+  "notes": [
+    "Leg and finish percentiles cover 13,324 finishers, 2021\u20132025 (keirolabs). Leg medians come from different athletes, so they add up to 6:06:58, not the 6:01:36 median finish.",
+    "Finish percentiles probably run fast: the 2025 swim was cancelled because of high river flow, so 2025 finishers did only the bike and run (AG median 5:00:51). In full editions the AG median was 6:04\u20136:17 (2021\u20132024) and 6:16\u20136:21 in 2026. Leg sums plus median transitions (~6:19) are a better guide to a full-race median.",
+    "2026 edition for comparison (triathlon.fyi, 2,363 finishers): median swim 43:38, bike 3:01:06, run 2:20:43, transitions 12:40, finish 6:21:44. Finish quartiles were 5:41:58 and 7:03:23. The 2026 swim was much slower than the pooled median.",
+    "Course factors (thefinisherapp, 9 editions) compare a typical age grouper here with an average 70.3: swim 8.2% faster (downstream current), bike about average, run 10.3% slower (hills and heat). The whole course runs 2.4% slower than average, #85 of 142.",
+    "Distances: nominal 1.9 / 90 / 21.1 km. Measured course: swim 2.3\u20132.4 km, bike 91.3 km (667 m climbing), run 21.2 km. Run climbing is given as 239 m (keirolabs) or 191 m (triathlonatlas).",
+    "Transitions: median T1 6:54 + T2 5:23; the fastest 25% take about 5:26 + 3:56. The 10th, 75th and 90th percentile transition values are my estimates, scaled from these figures.",
+    "Cut-off is 8:30 overall; the intermediate cut-offs are in the athlete guide. The DNF rate since 2019 is 5.6%.",
+    "Chattanooga also hosts the IRONMAN 70.3 World Championship on 28\u201329 August 2027. That is a separate race from the 16 May 2027 edition (which is sold out), and its course may differ."
+  ],
+  "sources": [
+    "https://www.keirolabs.com/events/ironman-70-3-chattanooga",
+    "https://triathlon.fyi/races/chattanooga-half/times",
+    "https://thefinisherapp.com/analysis/courses/ironman-70-3-chattanooga/",
+    "https://triathlonatlas.com/en/races/ironman-70-3-chattanooga",
+    "https://www.tri247.com/triathlon-news/elite/ironman-70-3-chattanooga-2025-results-report",
+    "https://www.slowtwitch.com/triathlon/its-back-to-chattanooga-2027-ironman-70-3-world-championship-host-announced/"
+  ],
+  "researched": "2026-12-28"
+}
